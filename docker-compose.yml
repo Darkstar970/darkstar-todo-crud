@@ -32,6 +32,8 @@ services:
         condition: service_healthy
   web:
     build: ./frontend
+    environment:
+      VITE_API_PROXY: http://api:5000
     ports:
       - "5173:5173"
     depends_on:
