@@ -2,7 +2,7 @@ const express = require('express');
 const pool = require('../db');
 
 const router = express.Router();
-const validId = (value) => /^\\d+$/.test(value) && Number(value) > 0;
+const validId = (value) => /^\d+$/.test(value) && Number(value) > 0;
 
 // GET /api/todos?completed=true|false
 router.get('/', async (req, res, next) => {
@@ -35,10 +35,7 @@ router.post('/', async (req, res, next) => {
   if (!title) return res.status(400).json({ error: 'Title is required' });
   if (title.length > 255) return res.status(400).json({ error: 'Title must be 255 characters or fewer' });
   try {
-    const result = await pool.query(
-      'INSERT INTO todos (title, description) VALUES ($1, $2) RETURNING *',
-      [title, description || null]
-    );
+    const result = await pool.query('INSERT INTO todos (title, description) VALUES ($1, $2) RETURNING *', [title, description || null]);
     res.status(201).json(result.rows[0]);
   } catch (error) { next(error); }
 });
@@ -67,10 +64,7 @@ router.patch('/:id', async (req, res, next) => {
   }
   values.push(Number(req.params.id));
   try {
-    const result = await pool.query(
-      `UPDATE todos SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${values.length} RETURNING *`,
-      values
-    );
+    const result = await pool.query(`UPDATE todos SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${values.length} RETURNING *`, values);
     if (!result.rowCount) return res.status(404).json({ error: 'Todo not found' });
     res.json(result.rows[0]);
   } catch (error) { next(error); }
