@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const pool = require('./db');
 const todoRoutes = require('./routes/todos');
 
@@ -20,6 +21,14 @@ app.get('/api/health', async (_req, res) => {
   catch (_error) { res.status(503).json({ status: 'error', database: 'unavailable' }); }
 });
 app.use('/api/todos', todoRoutes);
+
+// In production, serve the built React app from the same origin as the API.
+const frontendDist = path.join(__dirname, '../../frontend/dist');
+app.use(express.static(frontendDist));
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  res.sendFile(path.join(frontendDist, 'index.html'), (error) => error && next(error));
+});
 app.use((_req, res) => res.status(404).json({ error: 'Route not found' }));
 app.use((error, _req, res, _next) => {
   console.error(error.message);
@@ -27,7 +36,7 @@ app.use((error, _req, res, _next) => {
   res.status(status).json({ error: status === 400 ? 'Invalid JSON body' : 'Internal server error' });
 });
 
-const server = app.listen(port, () => console.log(`DARKSTAR TODO API listening on port ${port}`));
+const server = app.listen(port, () => console.log(`DARKSTAR TODO listening on port ${port}`));
 const shutdown = () => server.close(() => pool.end().finally(() => process.exit(0)));
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
